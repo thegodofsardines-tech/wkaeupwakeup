@@ -1,0 +1,580 @@
+Here’s a single-page HTML file that does everything you described—intro loading animation, ONI-style interface, restricted sections, single accessible case, and an outro loading animation that forwards to your slideshow.
+
+You can paste this into an `.html` file and open it in a browser.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ONI // Bureau of Naval Intelligence Database</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #050505;
+      --fg: #f5f5f5;
+      --accent: #bfbfbf;
+      --danger: #ff3b3b;
+      --muted: #555;
+      --border: #2a2a2a;
+      --mono: "Courier New", Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #202020 0, #050505 55%, #000 100%);
+      color: var(--fg);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    /* Intro / Outro overlays */
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease-out;
+    }
+
+    .scan-lines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.04) 0,
+        rgba(255, 255, 255, 0.04) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .intro-title {
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+      color: var(--accent);
+    }
+
+    .intro-main {
+      font-size: 1.4rem;
+      text-transform: uppercase;
+      border-top: 1px solid var(--accent);
+      border-bottom: 1px solid var(--accent);
+      padding: 0.75rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .loader-bar {
+      width: 260px;
+      height: 4px;
+      border: 1px solid var(--accent);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loader-bar-inner {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #fff, #999, #fff);
+      transform-origin: left;
+      animation: loadBar 3s ease-in-out forwards;
+    }
+
+    .loader-text {
+      margin-top: 0.75rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    @keyframes loadBar {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    /* Main layout */
+
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .header-left {
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+    }
+
+    .header-left span {
+      display: block;
+    }
+
+    .header-right {
+      text-align: right;
+      font-size: 0.7rem;
+      color: var(--accent);
+    }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--accent);
+      padding: 0.15rem 0.5rem;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      margin-bottom: 0.25rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr);
+      gap: 1.5rem;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.7);
+      padding: 1rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      pointer-events: none;
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-subtitle {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Sections list */
+
+    .sections-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .section-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.5rem;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      cursor: default;
+      color: var(--muted);
+      background: rgba(10, 10, 10, 0.8);
+    }
+
+    .section-item span.label {
+      flex: 1;
+    }
+
+    .section-item span.status {
+      font-size: 0.65rem;
+      color: var(--danger);
+    }
+
+    .section-item.active {
+      cursor: pointer;
+      color: var(--fg);
+      border-color: var(--accent);
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.9));
+    }
+
+    .section-item.active .status {
+      color: var(--accent);
+    }
+
+    .section-item.disabled {
+      pointer-events: none;
+      opacity: 0.4;
+    }
+
+    /* Cases area */
+
+    .cases-container {
+      margin-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .cases-header {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    .case-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      background: rgba(5, 5, 5, 0.9);
+      color: var(--muted);
+      cursor: default;
+    }
+
+    .case-item span.name {
+      flex: 1;
+    }
+
+    .case-item span.flag {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: var(--danger);
+    }
+
+    .case-item.clickable {
+      cursor: pointer;
+      color: var(--fg);
+      border-color: var(--accent);
+    }
+
+    .case-item.clickable span.flag {
+      color: var(--accent);
+    }
+
+    .case-item.disabled {
+      pointer-events: none;
+      opacity: 0.4;
+    }
+
+    /* Right panel content */
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .meta-label {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .meta-value {
+      color: var(--accent);
+    }
+
+    .log {
+      margin-top: 0.75rem;
+      font-size: 0.7rem;
+      color: var(--accent);
+      max-height: 180px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .log-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.15rem;
+    }
+
+    .log-line::before {
+      content: "> ";
+      color: var(--muted);
+    }
+
+    .footer {
+      margin-top: 0.5rem;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .indicator-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 6px rgba(255, 59, 59, 0.8);
+      animation: pulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.4); opacity: 0.4; }
+    }
+
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTRO LOADING OVERLAY -->
+  <div id="introOverlay" class="overlay">
+    <div class="scan-lines"></div>
+    <div class="intro-title">UNSC // BUREAU OF NAVAL INTELLIGENCE</div>
+    <div class="intro-main">Office of Naval Intelligence</div>
+    <div class="loader-bar">
+      <div class="loader-bar-inner"></div>
+    </div>
+    <div class="loader-text" id="introStatus">Initializing secure node...</div>
+  </div>
+
+  <!-- OUTRO LOADING OVERLAY -->
+  <div id="outroOverlay" class="overlay" style="display:none;">
+    <div class="scan-lines"></div>
+    <div class="intro-title">SESSION TRANSFER IN PROGRESS</div>
+    <div class="intro-main">External Case File Viewer</div>
+    <div class="loader-bar">
+      <div class="loader-bar-inner"></div>
+    </div>
+    <div class="loader-text">Routing to ONI external slideshow endpoint...</div>
+  </div>
+
+  <!-- MAIN SHELL -->
+  <div class="shell">
+    <header class="header">
+      <div class="header-left">
+        <span>UNSC // BUREAU OF NAVAL INTELLIGENCE</span>
+        <span>OFFICE OF NAVAL INTELLIGENCE // SECURE DATABASE NODE: MED-OPS</span>
+      </div>
+      <div class="header-right">
+        <div class="badge">Clearance: Level 3 // Restricted</div>
+        <div>Terminal ID: ONI-MED-042</div>
+        <div>Network Status: LINKED</div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- LEFT PANEL: SECTIONS & CASES -->
+      <section class="panel">
+        <div class="panel-title">Directory // Operational Divisions</div>
+        <div class="panel-subtitle">Select authorized division to continue. Unauthorized access attempts are logged.</div>
+
+        <div class="sections-list">
+          <div class="section-item disabled">
+            <span class="label">Strategic Intelligence // Fleet Movements</span>
+            <span class="status">Classified</span>
+          </div>
+          <div class="section-item disabled">
+            <span class="label">Signals Analysis // Deep Space Intercepts</span>
+            <span class="status">Classified</span>
+          </div>
+          <div class="section-item active" id="sectionMedical">
+            <span class="label">Medical Operations // Vitamin Instabilities</span>
+            <span class="status">Accessible</span>
+          </div>
+          <div class="section-item disabled">
+            <span class="label">Black Operations // Field Assets</span>
+            <span class="status">Classified</span>
+          </div>
+          <div class="section-item disabled">
+            <span class="label">Xenoarchival // Non-Terrestrial Artifacts</span>
+            <span class="status">Classified</span>
+          </div>
+        </div>
+
+        <!-- CASES (HIDDEN UNTIL MEDICAL SECTION CLICKED) -->
+        <div class="cases-container" id="casesContainer">
+          <div class="cases-header">Medical Operations // Active Case Index</div>
+
+          <div class="case-item disabled">
+            <span class="name">CASE-001 // [REDACTED]</span>
+            <span class="flag">Classified</span>
+          </div>
+          <div class="case-item disabled">
+            <span class="name">CASE-002 // [REDACTED]</span>
+            <span class="flag">Classified</span>
+          </div>
+          <div class="case-item disabled">
+            <span class="name">CASE-003 // [REDACTED]</span>
+            <span class="flag">Classified</span>
+          </div>
+          <div class="case-item clickable" id="caseTyler">
+            <span class="name">CASE-017 // Tyler James Longly</span>
+            <span class="flag">Open File</span>
+          </div>
+          <div class="case-item disabled">
+            <span class="name">CASE-021 // [REDACTED]</span>
+            <span class="flag">Classified</span>
+          </div>
+          <div class="case-item disabled">
+            <span class="name">CASE-029 // [REDACTED]</span>
+            <span class="flag">Classified</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: META / LOG -->
+      <section class="panel">
+        <div class="panel-title">Session Telemetry // Node Status</div>
+
+        <div class="meta-row">
+          <span class="meta-label">User Clearance</span>
+          <span class="meta-value">L3 // Medical Liaison</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Audit Trail</span>
+          <span class="meta-value">Recording</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Encryption</span>
+          <span class="meta-value">ONI-QUANT-512</span>
+        </div>
+
+        <div class="log" id="log">
+          <div class="log-line">[BOOT] ONI-MED-042 terminal online.</div>
+          <div class="log-line">[AUTH] User token validated. Clearance: L3.</div>
+          <div class="log-line">[SYS] Directory map loaded: 5 operational divisions.</div>
+          <div class="log-line">[NOTICE] Only Medical Operations // Vitamin Instabilities is available at this clearance level.</div>
+        </div>
+
+        <footer class="footer">
+          <div class="indicator">
+            <div class="indicator-dot"></div>
+            <span>Monitoring</span>
+          </div>
+          <div>ONI // INTERNAL USE ONLY</div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Intro overlay timing
+    const introOverlay = document.getElementById("introOverlay");
+    const introStatus = document.getElementById("introStatus");
+    const sectionMedical = document.getElementById("sectionMedical");
+    const casesContainer = document.getElementById("casesContainer");
+    const caseTyler = document.getElementById("caseTyler");
+    const log = document.getElementById("log");
+    const outroOverlay = document.getElementById("outroOverlay");
+
+    function appendLog(message) {
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = message;
+      log.appendChild(line);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // Simulate intro status text changes
+    setTimeout(() => {
+      introStatus.textContent = "Verifying ONI credentials...";
+    }, 900);
+
+    setTimeout(() => {
+      introStatus.textContent = "Establishing encrypted link to MED-OPS node...";
+    }, 1800);
+
+    setTimeout(() => {
+      introStatus.textContent = "Loading operational directories...";
+    }, 2500);
+
+    // Hide intro overlay after bar animation
+    setTimeout(() => {
+      introOverlay.classList.add("hidden");
+      setTimeout(() => {
+        introOverlay.style.display = "none";
+        appendLog("[SYS] User interface ready. Awaiting division selection.");
+      }, 900);
+    }, 3200);
+
+    // Click: Medical Operations section
+    sectionMedical.addEventListener("click", () => {
+      if (casesContainer.style.display !== "flex") {
+        casesContainer.style.display = "flex";
+        appendLog("[ACCESS] Medical Operations // Vitamin Instabilities opened.");
+        appendLog("[INDEX] Active case list retrieved. Most entries remain classified at this clearance.");
+      }
+    });
+
+    // Click: Tyler James Longly case
+    caseTyler.addEventListener("click", () => {
+      appendLog("[CASE] CASE-017 // Tyler James Longly selected.");
+      appendLog("[ROUTE] Forwarding session to external slideshow viewer...");
+
+      // Show outro overlay
+      outroOverlay.style.display = "flex";
+
+      // After a short delay, fade in is already visible; then redirect
+      setTimeout(() => {
+        window.location.href = "https://docs.google.com/presentation/d/12x0B0yYdK5UCqv6d0bxlJC7dmbEBffNsnNqYYf56eVs/edit?usp=sharing";
+      }, 3200);
+    });
+  </script>
+</body>
+</html>
+```
